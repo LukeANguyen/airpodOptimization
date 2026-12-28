@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.local
+.vercel/
+build/
+cpp/build/
+dist/
+*.obj
+*.exe
+*.lib
+*.pdb
+.DS_Store

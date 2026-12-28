@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AXO — AirPod Exercise Optimization Live Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 12h3l2.5-6 4 12 2.5-6H21"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AXO Telemetry Console</h1>
+          <p class="subtitle">AirPods Pro IMU &amp; Heart-Rate Diagnostics &middot; Real-Time Agentic Coach</p>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <span id="connPill" class="pill pill-idle">
+          <span class="dot"></span>
+          <span id="connLabel">IDLE</span>
+        </span>
+        <span id="enginePill" class="pill pill-meta">Engine: --</span>
+        <span id="llmPill" class="pill pill-meta">Coach: --</span>
+      </div>
+    </header>
+
+    <section class="controls-card">
+      <div class="control-group">
+        <label for="scenarioSelect">Workout Scenario</label>
+        <select id="scenarioSelect">
+          <option value="fatigue">fatigue</option>
+          <option value="steady">steady</option>
+          <option value="hr_spike">hr_spike</option>
+          <option value="form_drift">form_drift</option>
+          <option value="intervals">intervals</option>
+          <option value="packet_drop">packet_drop</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="hzSelect">Sample Rate</label>
+        <select id="hzSelect">
+          <option value="10">10 Hz</option>
+          <option value="20" selected>20 Hz</option>
+          <option value="50">50 Hz</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="durationSelect">Duration</label>
+        <select id="durationSelect">
+          <option value="12">12 s</option>
+          <option value="24" selected>24 s</option>
+          <option value="40">40 s</option>
+          <option value="55">55 s</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="windowSelect">Coach Window</label>
+        <select id="windowSelect">
+          <option value="3">3 s</option>
+          <option value="5" selected>5 s</option>
+          <option value="10">10 s</option>
+        </select>
+      </div>
+
+      <label class="toggle-group" for="realtimeToggle">
+        <input id="realtimeToggle" type="checkbox" checked>
+        <span>Real-time pacing</span>
+      </label>
+
+      <div class="button-row">
+        <button id="startBtn" class="btn btn-primary" type="button">Start Live Stream</button>
+        <button id="stopBtn" class="btn btn-secondary" type="button" disabled>Stop</button>
+        <button id="clearBtn" class="btn btn-ghost" type="button">Clear</button>
+      </div>
+
+      <p id="scenarioDesc" class="scenario-desc">Progressive cardiac drift, elevated head sway, and jerky transitions.</p>
+    </section>
+
+    <div class="progress-wrap" aria-hidden="true">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+
+    <section class="kpi-grid" aria-label="Live metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Heart Rate</span>
+        <div class="kpi-value"><span id="kpiHr">--</span><span class="unit">BPM</span></div>
+        <span id="kpiHrSub" class="kpi-sub">Zone: --</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">HR Z-Score</span>
+        <div class="kpi-value"><span id="kpiHrZ">--</span><span class="unit">&sigma;</span></div>
+        <span id="kpiHrZSub" class="kpi-sub">Threshold &plusmn;2.5&sigma;</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Jerk Norm</span>
+        <div class="kpi-value"><span id="kpiJerk">--</span><span class="unit">m/s&sup3;</span></div>
+        <span id="kpiMotZSub" class="kpi-sub">Motion z: --</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Euler RPY</span>
+        <div class="kpi-value kpi-value-sm"><span id="kpiRpy">-- / -- / --</span></div>
+        <span id="kpiSwaySub" class="kpi-sub">Roll / Pitch / Yaw (deg)</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Cadence</span>
+        <div class="kpi-value"><span id="kpiCadence">--</span><span class="unit">Hz</span></div>
+        <span id="kpiCadenceSub" class="kpi-sub">~-- steps/min</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Integrity</span>
+        <div class="kpi-value"><span id="kpiSamples">0</span><span class="unit">pkts</span></div>
+        <span id="kpiIntegritySub" class="kpi-sub">Drops: 0 &middot; Alerts: 0</span>
+      </article>
+    </section>
+
+    <main class="charts-grid">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Heart Rate Stream</h2>
+          <span class="legend">
+            <span class="swatch swatch-coral"></span>BPM
+            <span class="swatch swatch-alert"></span>HR Anomaly
+          </span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="hrCanvas"></canvas>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Acceleration &amp; Jerk Dynamics</h2>
+          <span class="legend">
+            <span class="swatch swatch-cyan"></span>|a| - g (m/s&sup2;)
+            <span class="swatch swatch-amber"></span>Jerk (m/s&sup3;)
+          </span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="motionCanvas"></canvas>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Anomaly Scores &amp; MACD</h2>
+          <span class="legend">
+            <span class="swatch swatch-coral"></span>HR z
+            <span class="swatch swatch-cyan"></span>Motion z
+            <span class="swatch swatch-violet"></span>MACD
+          </span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="anomalyCanvas"></canvas>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Head / AirPods Orientation (Body &rarr; World)</h2>
+          <span id="quatReadout" class="legend mono">q = [1.00, 0.00, 0.00, 0.00]</span>
+        </div>
+        <div class="canvas-box canvas-box-3d">
+          <canvas id="orientationCanvas"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <section class="lower-grid">
+      <section class="panel coach-panel">
+        <div class="panel-head">
+          <h2>Agentic AI Performance Coach</h2>
+          <span id="insightCount" class="legend">0 windows analyzed</span>
+        </div>
+        <div id="insightsList" class="insights-list">
+          <div class="empty-state">
+            Click <strong>Start Live Stream</strong> to begin real-time SSE streaming from <code>/api/stream</code> and receive grounded coaching insights with full 4-tool traces.
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Session Summary</h2>
+            <span class="legend">Live state</span>
+          </div>
+          <dl class="stats-list">
+            <div>
+              <dt>Windows Completed</dt>
+              <dd id="sumWindows">0</dd>
+            </div>
+            <div>
+              <dt>Total Samples</dt>
+              <dd id="sumSamples">0</dd>
+            </div>
+            <div>
+              <dt>Dropped Packets</dt>
+              <dd id="sumDrops">0</dd>
+            </div>
+            <div>
+              <dt>Cardiac Drift</dt>
+              <dd id="sumDrift">--</dd>
+            </div>
+            <div>
+              <dt>Opening Baseline HR</dt>
+              <dd id="sumBaseHr">--</dd>
+            </div>
+            <div>
+              <dt>Baseline Sway</dt>
+              <dd id="sumBaseSway">--</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Ingest API Lab</h2>
+            <span class="legend mono">POST /api/ingest</span>
+          </div>
+          <p class="lab-note">Send a sample packet (simulating iOS <code>CMHeadphoneMotionManager</code>) directly to the serverless backend.</p>
+          <div class="lab-buttons">
+            <button id="ingestOkBtn" class="btn btn-secondary btn-sm" type="button">Send Valid Packet</button>
+            <button id="ingestBadBtn" class="btn btn-ghost btn-sm" type="button">Test Bad Quat / HR</button>
+          </div>
+          <pre id="ingestOutput" class="code-out">Ready.</pre>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="footer">
+      <span>AXO v0.2 &middot; Deployed on Vercel (Static Edge UI + Python Fluid Compute SSE)</span>
+      <span class="mono">56B RawImuPacket &rarr; 72B TelemetryPacket (CRC-8)</span>
+    </footer>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
