@@ -1,0 +1,41 @@
+name: AXO CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cpp-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++ (with ASan/UBSan)
+        run: cmake -S cpp -B cpp/build -DAXO_BUILD_TESTS=ON -DAXO_ENABLE_SANITIZERS=ON
+      - name: Build C++
+        run: cmake --build cpp/build --parallel
+      - name: Run C++ unit tests
+        run: ctest --test-dir cpp/build --output-on-failure
+
+  cpp-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++ (MSVC)
+        run: cmake -S cpp -B cpp/build -DAXO_BUILD_TESTS=ON
+      - name: Build C++ (Release)
+        run: cmake --build cpp/build --config Release
+      - name: Run C++ unit tests
+        run: ctest --test-dir cpp/build -C Release --output-on-failure
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: pip install -e .
+      - name: Run Python tests
+        run: python -m unittest discover -s tests -v

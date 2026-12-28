@@ -4,17 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "axo"
-version = "0.1.0"
-description = "AirPod Exercise Optimization System — Python agent and bridge client"
+version = "0.2.0"
+description = "AirPod Exercise Optimization System — C++ DSP bridge, Python parity engine, agentic coach, and streaming API"
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.6",
+  "starlette>=0.38",
+  "httpx>=0.27",
+  "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
 llm = [
   "langchain-core>=0.2.0",
   "langchain-openai>=0.1.0",
+]
+dev = [
+  "pytest>=8.0",
 ]
 
 [tool.setuptools.packages.find]
